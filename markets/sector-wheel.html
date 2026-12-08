@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>India Sector Rotation Wheel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: the wheel is the instrument (left), a readout panel beside it (right), the four zones explained underneath. Seasons palette: spring green, summer gold, autumn rust, winter blue. */
+:root {
+  --bg: #F2F4F1;
+  --surface: #FFFFFF;
+  --ink: #1B2320;
+  --muted: #5B6662;
+  --line: #D6DBD7;
+  --rec: #23794B;
+  --exp: #9A6A0B;
+  --late: #A23E27;
+  --slow: #34529A;
+  --on-zone: #FFFFFF;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101415; --surface: #181E20; --ink: #E5EAE7; --muted: #97A29E; --line: #2C3437;
+    --rec: #52C58E; --exp: #E2B04A; --late: #E58064; --slow: #86A3E6; --on-zone: #101415;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101415; --surface: #181E20; --ink: #E5EAE7; --muted: #97A29E; --line: #2C3437;
+  --rec: #52C58E; --exp: #E2B04A; --late: #E58064; --slow: #86A3E6; --on-zone: #101415;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html.embedded body { padding-block: 8px 24px; }
+body {
+  margin: 0;
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 28px; }
+header h1 { font-family: var(--display); font-weight: 700; font-size: clamp(28px, 4.2vw, 44px); line-height: 1.08; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+header p { margin: 8px 0 0; color: var(--muted); max-width: 66ch; }
+.eyebrow { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0 0 6px; }
+
+.main { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 880px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.wheel-box { min-width: 0; }
+svg#wheel { width: 100%; max-width: 760px; height: auto; display: block; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+svg text { font-family: var(--body); }
+.seg { cursor: pointer; transition: fill-opacity .2s; }
+.seg-label { font-size: 14px; font-weight: 500; fill: var(--ink); pointer-events: none; }
+.seg-label.lead { font-weight: 600; }
+.zone-name { font-family: var(--display); font-weight: 700; font-size: 18px; fill: var(--on-zone); letter-spacing: 0.02em; }
+.zone-cue { font-size: 11.5px; fill: var(--on-zone); opacity: .92; }
+.mk-text { font-size: 12.5px; fill: var(--muted); font-weight: 500; }
+.c-small { font-size: 11px; letter-spacing: .14em; fill: var(--muted); font-weight: 600; }
+.c-big { font-family: var(--display); font-weight: 700; font-size: 23px; fill: var(--ink); }
+.c-sub { font-size: 12.5px; fill: var(--muted); }
+#knob { cursor: grab; outline: none; }
+#knob:active { cursor: grabbing; }
+#knob:focus-visible .knob-ring { stroke: var(--ink); stroke-width: 3; }
+.hint { text-align: center; color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+
+.panel { display: grid; gap: 16px; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.group h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.group h3 span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.group + .group { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 500 13.5px/1 var(--body); border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 7px 11px 7px 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.chip:hover { border-color: var(--muted); }
+.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.empty { color: var(--muted); font-size: 13.5px; margin: 0; }
+
+.detail h2 { font-family: var(--display); font-size: 26px; margin: 0; line-height: 1.15; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; color: var(--on-zone); margin-top: 8px; }
+.detail p { margin: 10px 0 0; }
+.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 12px 0 0; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.ticker { font-family: var(--mono); font-size: 13px; }
+
+.zones h2 { font-family: var(--display); font-size: 26px; margin: 0 0 12px; }
+.zone-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1000px) { .zone-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .zone-grid { grid-template-columns: minmax(0, 1fr); } }
+.zcard { border-top: 4px solid; }
+.zcard h3 { font-family: var(--display); font-size: 20px; margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.zcard h3 small { font-family: var(--body); font-size: 12px; color: var(--muted); font-weight: 500; }
+.zcard p { margin: 8px 0 0; font-size: 14px; }
+.zcard .kv { font-size: 13.5px; }
+.zcard ul { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; }
+.zcard li { display: flex; justify-content: space-between; gap: 10px; }
+.zcard li .ticker { color: var(--muted); font-size: 11.5px; text-align: right; }
+
+.notes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 760px) { .notes { grid-template-columns: minmax(0, 1fr); } }
+.notes h3 { margin: 0 0 6px; font-size: 16px; }
+.notes ul { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+footer { color: var(--muted); font-size: 12.5px; max-width: 80ch; }
+
+.ath { padding: 20px 22px; }
+.ath-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 880px) { .ath-layout { grid-template-columns: minmax(0, 1fr); } }
+.ath-wheel-col, .ath-side { min-width: 0; }
+.ath h2 { font-family: var(--display); font-size: 28px; margin: 0; line-height: 1.15; }
+.asof { margin: 0; font-size: 13px; color: var(--muted); }
+.asof b { color: var(--ink); font-weight: 600; }
+.ath-key { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+svg#athWheel { width: 100%; max-width: 600px; height: auto; display: block; margin: 8px auto 0; }
+.ath-ring-label { font-size: 12px; fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; font-variant-numeric: tabular-nums; }
+.ath-sym { font-size: 15px; font-weight: 600; fill: var(--ink); }
+.ath-pct { font-size: 13.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.ath-stock { cursor: pointer; outline: none; }
+.ath-stock:focus-visible .ath-sym { text-decoration: underline; }
+.ath-info { margin: 6px 0 0; font-size: 13.5px; min-height: 2.6em; }
+.ath-info b { font-weight: 600; }
+.tbl-wrap { overflow-x: auto; margin-top: 10px; }
+table.ath-tbl { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ath-tbl th { text-align: right; font-weight: 600; color: var(--muted); font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.ath-tbl td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ath-tbl th:first-child, .ath-tbl td:first-child { text-align: left; }
+.ath-tbl tr { cursor: pointer; }
+.ath-tbl tbody tr:hover, .ath-tbl tr.on { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.ath-none { color: var(--muted); font-size: 13.5px; }
+.reset-row { display: flex; justify-content: center; margin-top: 10px; }
+.chip:disabled { opacity: .45; cursor: default; }
+.chip:disabled:hover { border-color: var(--line); }
+.sugg-line { margin: 0 0 8px; font-size: 14px; }
+.sugg-top { color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .seg { transition: none; } }
+</style>
+<script>
+  // When loaded inside the host page (iframe), drop the outer padding and the duplicate page header.
+  if (window.self !== window.top) document.documentElement.classList.add('embedded');
+</script>
+</head>
+<body>
+
+<div class="wrap">
+  <header id="wheelHeader">
+    <p class="eyebrow">NSE sectors · business cycle</p>
+    <h1>India Sector Rotation Wheel</h1>
+    <p>Money moves around the Indian market in a rough circle as the economy goes from recovery to boom to overheating to slowdown. Each sector sits on the wheel where it has usually done best. Turn the needle to where you think the cycle is, and the wheel shows which sectors lead now, which come next, and which are fading.</p>
+  </header>
+
+  <section class="main">
+    <div class="wheel-box">
+      <svg id="wheel" viewBox="-30 -30 860 860" role="img" aria-label="Sector rotation wheel with four zones: Early Recovery, Expansion, Late Cycle, Slowdown, and Indian sectors placed around them"></svg>
+      <p class="hint">Drag the round marker, or focus it and use ← → (Home = Reset). Click any sector to see its stocks against their all-time highs. The cycle runs clockwise.</p>
+      <div class="reset-row"><button class="chip" type="button" id="resetNeedle">↺ Reset</button></div>
+    </div>
+
+    <aside class="panel">
+      <div class="card" id="readout"></div>
+      <div class="card detail" id="detail"></div>
+    </aside>
+  </section>
+
+  <section class="card ath" id="athCard">
+    <div class="ath-layout">
+      <div class="ath-wheel-col">
+        <p class="eyebrow">Stocks vs all-time high</p>
+        <h2 id="athTitle"></h2>
+        <svg id="athWheel" viewBox="-330 -268 660 536" role="img" aria-label="Stocks in the selected sector placed by how far they trade below their all-time high. The centre is the all-time high."></svg>
+      </div>
+      <div class="ath-side">
+        <p class="asof" id="athAsof"></p>
+        <p class="ath-key">The centre is the all-time high. Each ring out is further below it: 5%, 10%, 20%, 35%, 50% and beyond. The dashed ring marks the sector's median.</p>
+        <p class="ath-info" id="athInfo" aria-live="polite"></p>
+        <div class="tbl-wrap"><table class="ath-tbl" id="athTable"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="zones">
+    <h2>The four zones</h2>
+    <div class="zone-grid" id="zoneGrid"></div>
+  </section>
+
+  <section class="notes">
+    <div class="card">
+      <h3>How to place the needle</h3>
+      <ul>
+        <li><b>RBI stance</b>: cutting points to Recovery; hiking points to Late Cycle.</li>
+        <li><b>10-year G-sec yield</b>: falling yields favour banks, NBFCs, realty, auto.</li>
+        <li><b>Credit growth and IIP</b>: rising together means Expansion is under way.</li>
+        <li><b>CPI and WPI</b>: WPI above CPI with firm crude and metals marks Late Cycle.</li>
+        <li><b>Earnings revisions</b>: broad downgrades mark the Slowdown.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Where India breaks the textbook</h3>
+      <ul>
+        <li><b>IT services</b> follow US tech spending and the rupee more than India's own cycle, so they often act defensive here.</li>
+        <li><b>Government capex</b> in budgets can keep capital goods and infra strong even when private demand is soft.</li>
+        <li><b>Crude oil</b> hits OMCs, paints, tyres and chemicals as a cost, while it lifts upstream ONGC and Oil India.</li>
+        <li><b>Monsoon</b> drives rural demand: tractors, two-wheelers, FMCG volumes, fertilisers.</li>
+        <li><b>FII flows</b> can lift or sink the large banks regardless of the domestic cycle.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>A teaching model built on the classic business-cycle rotation, adapted to NSE sector indices. Real rotations overlap and skip zones, and policy or global shocks can reset the clock. The example companies are well-known index names, listed to identify each sector, not as recommendations. Confirm any rotation with relative strength against the Nifty 50 before acting on it. Stock prices and all-time highs come from Yahoo Finance daily data; an all-time high here means the highest daily high in the history Yahoo holds for that stock.<span id="athMissing"></span></footer>
+</div>
+
+<script id="athData" type="application/json">{}</script>
+<script>
+(function () {
+  // Inside the host page, the host already shows the title, so hide the duplicate header.
+  if (document.documentElement.classList.contains('embedded')) document.getElementById('wheelHeader').hidden = true;
+
+  const ZONES = [
+    { id: 'rec', name: 'Early Recovery', from: 0, to: 90, cue: 'Rates falling, credit up',
+      note: 'Rate-sensitive and credit-driven sectors move first. The market usually turns up here before GDP data confirms it.',
+      macro: [['GDP', 'Bottoming, turning up'], ['Inflation', 'Low, easing'], ['RBI', 'Cutting rates, adding liquidity'], ['Bond yields', 'Falling'], ['Earnings', 'Upgrades from a low base']] },
+    { id: 'exp', name: 'Expansion', from: 90, to: 180, cue: 'Capex boom, strong GDP',
+      note: 'Investment spending takes over from cheap credit. Companies that build, move and house things lead.',
+      macro: [['GDP', 'Strong and broad'], ['Inflation', 'Rising gently'], ['RBI', 'On pause, neutral'], ['Bond yields', 'Flat to rising'], ['Earnings', 'Broad growth, full order books']] },
+    { id: 'late', name: 'Late Cycle', from: 180, to: 270, cue: 'Inflation high, RBI hiking',
+      note: 'Commodity producers earn most when prices are high. The Nifty often tops around the start of this zone.',
+      macro: [['GDP', 'Peaking'], ['Inflation', 'High, commodities firm'], ['RBI', 'Hiking, draining liquidity'], ['Bond yields', 'Rising'], ['Earnings', 'Margins squeezed outside commodities']] },
+    { id: 'slow', name: 'Slowdown', from: 270, to: 360, cue: 'Growth cools, defensives lead',
+      note: 'Money hides in steady, cash-rich businesses and in exporters that gain from a weaker rupee. The Nifty often bottoms late in this zone.',
+      macro: [['GDP', 'Slowing'], ['Inflation', 'Easing from the peak'], ['RBI', 'Pause, then pivot to cuts'], ['Bond yields', 'Peak, then fall'], ['Earnings', 'Downgrades; steady earners rerated']] }
+  ];
+
+  const SECTORS = [
+    // Early Recovery, in the order they usually move
+    { z: 'rec', name: 'NBFC & Fin Svcs', idx: 'NIFTY FIN SERVICE', names: 'Bajaj Finance, Shriram Finance, Cholamandalam', why: 'Borrow short and lend long, so a fall in rates widens their spread fastest. Loan growth restarts first in vehicle, gold and personal loans.' },
+    { z: 'rec', name: 'Private Banks', idx: 'NIFTY PVT BANK', names: 'HDFC Bank, ICICI Bank, Kotak Mahindra Bank, Axis Bank', why: 'Credit growth picks up and bad-loan provisions fall from their slowdown peak. Treasury books gain as bond yields drop.' },
+    { z: 'rec', name: 'PSU Banks', idx: 'NIFTY PSU BANK', names: 'SBI, Bank of Baroda, Canara Bank, Punjab National Bank', why: 'High-beta play on the credit cycle. Big bond portfolios gain from falling yields and NPA clean-ups show through in earnings.' },
+    { z: 'rec', name: 'Auto', idx: 'NIFTY AUTO', names: 'Maruti Suzuki, Mahindra & Mahindra, Bajaj Auto, Eicher Motors', why: 'Most vehicles are bought on EMI, so lower rates bring buyers back. Two-wheelers and tractors also respond to a good monsoon.' },
+    { z: 'rec', name: 'Realty', idx: 'NIFTY REALTY', names: 'DLF, Godrej Properties, Macrotech (Lodha), Oberoi Realty', why: 'Home-loan rates drive affordability. Realty is among the most rate-sensitive sectors and usually among the biggest early movers.' },
+    { z: 'rec', name: 'Consumer Durables', idx: 'NIFTY CONSUMER DURABLES', names: 'Titan, Havells, Voltas, Dixon Technologies', why: 'Discretionary purchases that buyers put off in a slowdown come back once jobs and credit improve.' },
+    { z: 'rec', name: 'Capital Markets', idx: 'NIFTY CAPITAL MARKETS', names: 'BSE, CDSL, HDFC AMC, Angel One', why: 'Rising markets bring new demat accounts, SIP inflows and trading volumes. Revenue follows market activity almost directly.' },
+    // Expansion
+    { z: 'exp', name: 'Capital Goods', idx: 'BSE CAPITAL GOODS', names: 'Larsen & Toubro, Siemens, ABB India, BHEL', why: 'Factories run near full capacity, so companies order new plant and machinery. Order books swell before revenue does.' },
+    { z: 'exp', name: 'Infrastructure', idx: 'NIFTY INFRA', names: 'Adani Ports, GMR Airports, NCC, KNR Constructions', why: 'Government and private capex peak together: roads, rail, ports, airports and urban projects.' },
+    { z: 'exp', name: 'Cement', idx: 'Part of NIFTY COMMODITIES', names: 'UltraTech Cement, Ambuja Cements, Shree Cement', why: 'Demand tracks construction and housing. Pricing power improves once utilisation crosses roughly 75%.' },
+    { z: 'exp', name: 'Building Materials', idx: 'No dedicated NSE index', names: 'Astral, Supreme Industries, Kajaria Ceramics, Pidilite', why: 'Pipes, tiles, adhesives and fittings follow the housing cycle with a lag of a few quarters after realty.' },
+    { z: 'exp', name: 'Logistics', idx: 'No dedicated NSE index', names: 'Container Corporation, Delhivery, Blue Dart', why: 'Freight volumes follow industrial output and trade. Operating leverage is high once volumes rise.' },
+    { z: 'exp', name: 'Hotels & Travel', idx: 'No dedicated NSE index', names: 'Indian Hotels, InterGlobe Aviation, EIH', why: 'Business travel, weddings and leisure spending rise with incomes and corporate confidence.' },
+    { z: 'exp', name: 'Media', idx: 'NIFTY MEDIA', names: 'Zee Entertainment, Sun TV Network, PVR Inox', why: 'Advertising budgets grow when companies are confident about demand, so ad revenue follows the boom.' },
+    // Late Cycle
+    { z: 'late', name: 'Metals', idx: 'NIFTY METAL', names: 'Tata Steel, JSW Steel, Hindalco, Vedanta', why: 'Steel and aluminium prices peak with global demand. Earnings jump on price more than volume, and fall just as fast after.' },
+    { z: 'late', name: 'Oil & Gas', idx: 'NIFTY OIL & GAS', names: 'Reliance Industries, ONGC, Oil India, GAIL', why: 'Upstream producers gain from high crude and gas prices. Oil marketing companies are the exception, since high crude squeezes them.' },
+    { z: 'late', name: 'Coal & Mining', idx: 'Part of NIFTY COMMODITIES', names: 'Coal India, NMDC, Hindustan Zinc', why: 'Power demand and high e-auction coal and ore prices lift realisations at the top of the cycle.' },
+    { z: 'late', name: 'Chemicals', idx: 'No dedicated NSE index', names: 'SRF, Deepak Nitrite, Aarti Industries, PI Industries', why: 'Tight global supply and high input prices let producers pass costs on, until demand cracks.' },
+    { z: 'late', name: 'PSU (CPSE)', idx: 'NIFTY CPSE', names: 'NTPC, ONGC, Coal India, Bharat Electronics', why: 'A commodity- and energy-heavy PSU basket with high dividend yields. It rerates when energy prices and government spending are both high.' },
+    // Slowdown
+    { z: 'slow', name: 'FMCG', idx: 'NIFTY FMCG', names: 'Hindustan Unilever, ITC, Nestlé India, Britannia', why: 'People keep buying soap, tea and biscuits in a slowdown. Easing commodity prices also widen their margins.' },
+    { z: 'slow', name: 'Pharma', idx: 'NIFTY PHARMA', names: 'Sun Pharma, Dr. Reddy\'s, Cipla, Divi\'s Laboratories', why: 'Demand for medicines does not depend on the economy, and US generics exports gain when the rupee weakens.' },
+    { z: 'slow', name: 'Healthcare', idx: 'NIFTY HEALTHCARE', names: 'Apollo Hospitals, Max Healthcare, Fortis Healthcare', why: 'Hospital occupancy and diagnostics volumes hold up through a downturn, so earnings stay steady.' },
+    { z: 'slow', name: 'Power & Utilities', idx: 'BSE POWER', names: 'NTPC, Power Grid, Tata Power, NHPC', why: 'Regulated returns and long contracts give bond-like earnings. They look better as yields peak and start to fall.' },
+    { z: 'slow', name: 'IT Services', idx: 'NIFTY IT', names: 'TCS, Infosys, HCLTech, Wipro', why: 'Dollar earners with low debt and high cash. A weaker rupee helps, though US tech spending matters more than India\'s cycle.' }
+  ];
+
+  const MARKERS = [
+    { a: 174, text: 'Nifty tends to top around here' },
+    { a: 326, text: 'Nifty tends to bottom around here' }
+  ];
+
+  const zoneById = Object.fromEntries(ZONES.map(z => [z.id, z]));
+  ZONES.forEach(z => {
+    const list = SECTORS.filter(s => s.z === z.id);
+    const w = (z.to - z.from) / list.length;
+    list.forEach((s, i) => { s.a0 = z.from + i * w; s.a1 = s.a0 + w; s.mid = s.a0 + w / 2; });
+  });
+  SECTORS.forEach((s, i) => s.id = 's' + i);
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const C = 400, R_IN = 200, R_OUT = 350, Z_IN = 116, Z_OUT = 196, CENTER_R = 106, KNOB_R = 198;
+  const svg = document.getElementById('wheel');
+  const zc = id => 'var(--' + id + ')';
+
+  const pt = (r, a) => { const t = a * Math.PI / 180; return [C + r * Math.sin(t), C - r * Math.cos(t)]; };
+  const f = n => n.toFixed(2);
+  function annulus(r0, r1, a0, a1) {
+    const large = (a1 - a0) > 180 ? 1 : 0;
+    const [x0, y0] = pt(r1, a0), [x1, y1] = pt(r1, a1), [x2, y2] = pt(r0, a1), [x3, y3] = pt(r0, a0);
+    return `M${f(x0)} ${f(y0)} A${r1} ${r1} 0 ${large} 1 ${f(x1)} ${f(y1)} L${f(x2)} ${f(y2)} A${r0} ${r0} 0 ${large} 0 ${f(x3)} ${f(y3)}Z`;
+  }
+  function arcPath(r, a0, a1, flip) {
+    const [x0, y0] = pt(r, a0), [x1, y1] = pt(r, a1);
+    return flip ? `M${f(x1)} ${f(y1)} A${r} ${r} 0 0 0 ${f(x0)} ${f(y0)}` : `M${f(x0)} ${f(y0)} A${r} ${r} 0 0 1 ${f(x1)} ${f(y1)}`;
+  }
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  const defs = el('defs', {}, svg);
+  const isBottom = (a0, a1) => { const m = ((a0 + a1) / 2) % 360; return m > 90 && m < 270; };
+  function curvedText(r, a0, a1, text, cls, parent, id) {
+    const flip = isBottom(a0, a1);
+    el('path', { id, d: arcPath(r, a0, a1, flip), fill: 'none' }, defs);
+    const t = el('text', { class: cls, 'dominant-baseline': 'middle', 'text-anchor': 'middle' }, parent);
+    const tp = el('textPath', { href: '#' + id, startOffset: '50%' }, t);
+    tp.textContent = text;
+    return t;
+  }
+
+  // Outer guide ring with clockwise chevrons and market markers
+  const outer = el('g', {}, svg);
+  el('circle', { cx: C, cy: C, r: 362, fill: 'none', stroke: 'var(--line)', 'stroke-width': 1.5 }, outer);
+  [45, 135, 225, 315].forEach(a => {
+    const [x, y] = pt(362, a);
+    el('path', { d: 'M-5 -6 L4 0 L-5 6', fill: 'none', stroke: 'var(--muted)', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: `translate(${f(x)} ${f(y)}) rotate(${a})` }, outer);
+  });
+  MARKERS.forEach((m, i) => {
+    const [x, y] = pt(356, m.a);
+    el('path', { d: 'M0 -7 L6 5 L-6 5 Z', fill: 'var(--ink)', transform: `translate(${f(x)} ${f(y)}) rotate(${m.a + 180})` }, outer);
+    curvedText(380, m.a - 30, m.a + 30, m.text, 'mk-text', outer, 'mk' + i);
+  });
+
+  // Sector ring
+  const segG = el('g', {}, svg);
+  const segEls = {}, labelEls = {};
+  SECTORS.forEach(s => {
+    const color = zc(s.z);
+    const p = el('path', { d: annulus(R_IN, R_OUT, s.a0, s.a1), fill: color, 'fill-opacity': 0.16, stroke: 'var(--bg)', 'stroke-width': 2, class: 'seg', tabindex: -1 }, segG);
+    p.addEventListener('click', () => {
+      select(s.id);
+      const card = document.getElementById('athCard');
+      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (document.documentElement.classList.contains('embedded')) {
+        // In the host page the iframe is full height, so ask the host to scroll.
+        try { parent.postMessage({ type: 'wheel-scroll', top: card.getBoundingClientRect().top }, '*'); } catch (e) {}
+      } else if (card.getBoundingClientRect().top > window.innerHeight * 0.55) {
+        card.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      }
+    });
+    const ttl = el('title', {}, p); ttl.textContent = s.name + ' · ' + zoneById[s.z].name;
+    segEls[s.id] = p;
+    const left = s.mid > 180;
+    const t = el('text', left
+      ? { x: C - (R_IN + 12), y: C, 'text-anchor': 'end', 'dominant-baseline': 'middle', transform: `rotate(${f(s.mid + 90)} ${C} ${C})`, class: 'seg-label' }
+      : { x: C + (R_IN + 12), y: C, 'text-anchor': 'start', 'dominant-baseline': 'middle', transform: `rotate(${f(s.mid - 90)} ${C} ${C})`, class: 'seg-label' }, segG);
+    t.textContent = s.name;
+    labelEls[s.id] = t;
+  });
+  // Selection outline drawn on top
+  const selOutline = el('path', { d: '', fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2.5, 'pointer-events': 'none' }, svg);
+
+  // Zone ring
+  const zoneG = el('g', {}, svg);
+  ZONES.forEach(z => {
+    el('path', { d: annulus(Z_IN, Z_OUT, z.from + 0.6, z.to - 0.6), fill: zc(z.id) }, zoneG);
+    curvedText(170, z.from, z.to, z.name, 'zone-name', zoneG, 'zn-' + z.id);
+    curvedText(138, z.from, z.to, z.cue, 'zone-cue', zoneG, 'zc-' + z.id);
+  });
+
+  // Centre disc
+  el('circle', { cx: C, cy: C, r: CENTER_R, fill: 'var(--surface)', stroke: 'var(--line)', 'stroke-width': 1.5 }, svg);
+  const cSmall = el('text', { x: C, y: C - 30, 'text-anchor': 'middle', class: 'c-small' }, svg); cSmall.textContent = 'NEEDLE AT';
+  const cBig = el('text', { x: C, y: C + 2, 'text-anchor': 'middle', class: 'c-big' }, svg);
+  const cSub = el('text', { x: C, y: C + 28, 'text-anchor': 'middle', class: 'c-sub' }, svg);
+
+  // Needle + knob
+  const needle = el('g', { 'pointer-events': 'none' }, svg);
+  const needleLine = el('line', { stroke: 'var(--ink)', 'stroke-width': 3, 'stroke-linecap': 'round' }, needle);
+  const knob = el('g', { id: 'knob', tabindex: 0, role: 'slider', 'aria-label': 'Cycle position', 'aria-valuemin': 0, 'aria-valuemax': 359 }, svg);
+  el('circle', { r: 22, fill: 'transparent' }, knob);
+  el('circle', { r: 13, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 3, class: 'knob-ring' }, knob);
+  el('circle', { r: 4.5, fill: 'var(--ink)' }, knob);
+
+  // State
+  let angle = 40, selected = null;
+  try { const v = parseFloat(localStorage.getItem('srw-angle')); if (!isNaN(v)) angle = v; } catch (e) {}
+  const diff = a => ((a - angle + 540) % 360) - 180; // + = ahead (clockwise)
+  const zoneAt = a => ZONES.find(z => a >= z.from && a < z.to) || ZONES[0];
+  // Default = today's momentum reading from prices.json, or the starting position if there is none.
+  const START_ANGLE = 40;
+  const defaultAngle = () => (ATH && ATH.suggest ? ATH.suggest.angle : START_ANGLE);
+  const atDefault = () => Math.abs(diff(defaultAngle())) <= 1;
+  function resetNeedle() {
+    try { localStorage.removeItem('srw-angle'); } catch (e) {}
+    setAngle(defaultAngle(), true);
+  }
+
+  function classify() {
+    const lead = [], next = [], fade = [];
+    SECTORS.forEach(s => {
+      const d = diff(s.mid);
+      if (Math.abs(d) <= 30) lead.push(s);
+      else if (d > 30 && d <= 100) next.push(s);
+      else if (d < -30 && d >= -100) fade.push(s);
+    });
+    next.sort((a, b) => diff(a.mid) - diff(b.mid));
+    fade.sort((a, b) => diff(b.mid) - diff(a.mid));
+    lead.sort((a, b) => Math.abs(diff(a.mid)) - Math.abs(diff(b.mid)));
+    return { lead, next, fade };
+  }
+
+  function chip(s) {
+    const pressed = s.id === selected;
+    return `<button class="chip" type="button" data-id="${s.id}" aria-pressed="${pressed}"><span class="dot" style="background:${zc(s.z)}"></span>${s.name}</button>`;
+  }
+
+  function render() {
+    const [kx, ky] = pt(KNOB_R, angle), [lx, ly] = pt(CENTER_R + 2, angle);
+    needleLine.setAttribute('x1', f(lx)); needleLine.setAttribute('y1', f(ly));
+    needleLine.setAttribute('x2', f(kx)); needleLine.setAttribute('y2', f(ky));
+    knob.setAttribute('transform', `translate(${f(kx)} ${f(ky)})`);
+    knob.setAttribute('aria-valuenow', Math.round(angle));
+    const z = zoneAt(angle), within = (angle - z.from) / (z.to - z.from);
+    const part = within < 1 / 3 ? 'early stage' : within < 2 / 3 ? 'middle stage' : 'late stage';
+    cBig.textContent = z.name; cBig.style.fill = zc(z.id);
+    cSub.textContent = part;
+    knob.setAttribute('aria-valuetext', z.name + ', ' + part);
+
+    const { lead, next, fade } = classify();
+    const leadIds = new Set(lead.map(s => s.id)), nextIds = new Set(next.map(s => s.id)), fadeIds = new Set(fade.map(s => s.id));
+    SECTORS.forEach(s => {
+      const op = leadIds.has(s.id) ? 0.62 : nextIds.has(s.id) ? 0.3 : fadeIds.has(s.id) ? 0.14 : 0.07;
+      segEls[s.id].setAttribute('fill-opacity', op);
+      labelEls[s.id].classList.toggle('lead', leadIds.has(s.id));
+      labelEls[s.id].style.opacity = (leadIds.has(s.id) || nextIds.has(s.id)) ? 1 : 0.6;
+    });
+
+    const grp = (title, hint, arr) => `<div class="group"><h3>${title}<span>${hint}</span></h3>${arr.length ? `<div class="chips">${arr.map(chip).join('')}</div>` : '<p class="empty">None in this window.</p>'}</div>`;
+    const sg = ATH && ATH.suggest;
+    const sugHtml = sg ? `<div class="group sugg"><h3>Momentum reading<span>3-month strength vs Nifty, ${fdate(ATH.asof)}</span></h3>
+      <p class="sugg-line"><b style="color:${zc(zoneAt(sg.angle).id)}">${zoneAt(sg.angle).name}</b> · ${Math.round(sg.angle)}°${sg.clarity < 0.35 ? ' · leaders are spread out, so treat this loosely' : ''}<br><span class="sugg-top">Strongest: ${sg.top.join(', ')}</span></p>
+      <p class="empty">${atDefault() ? 'The needle is on this reading (Default).' : 'You moved the needle. Press Reset to return here.'}</p></div>` : '';
+    document.getElementById('readout').innerHTML = sugHtml +
+      grp('Leading now', 'at the needle', lead) +
+      grp('Up next', 'the cycle reaches these soon', next) +
+      grp('Fading', 'leadership behind the needle', fade);
+
+    const rb = document.getElementById('resetNeedle');
+    rb.disabled = atDefault();
+    rb.title = atDefault() ? 'The needle is already at Default' : 'Return the needle to ' + (ATH && ATH.suggest ? 'the momentum reading' : 'its starting position');
+
+    if (!selected || !SECTORS.find(s => s.id === selected)) selected = (lead[0] || SECTORS[0]).id;
+    renderDetail();
+  }
+
+  function renderDetail() {
+    const s = SECTORS.find(x => x.id === selected), z = zoneById[s.z];
+    selOutline.setAttribute('d', annulus(R_IN + 1.5, R_OUT - 1.5, s.a0 + 0.3, s.a1 - 0.3));
+    const d = diff(s.mid);
+    const status = Math.abs(d) <= 30 ? 'Leading at the needle' : d > 30 && d <= 100 ? 'Up next' : d < -30 && d >= -100 ? 'Fading' : 'Out of favour at the needle';
+    document.getElementById('detail').innerHTML = `
+      <p class="eyebrow">Selected sector · ${status}</p>
+      <h2>${s.name}</h2>
+      <span class="pill" style="background:${zc(z.id)}">${z.name}</span>
+      <p>${s.why}</p>
+      <dl class="kv">
+        <dt>Index</dt><dd class="ticker">${s.idx}</dd>
+        <dt>Bellwethers</dt><dd>${s.names}</dd>
+      </dl>`;
+    document.querySelectorAll('#readout .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === selected));
+    renderAth(s);
+  }
+
+  // ---------- Stock wheel: distance from all-time high ----------
+  let ATH = null;
+  try { ATH = JSON.parse(document.getElementById('athData').textContent); } catch (e) { ATH = null; }
+  const BANDS = [0, 5, 10, 20, 35, 50, 100], RM = 200;
+  const athSvg = document.getElementById('athWheel');
+  const rOf = dd => {
+    dd = Math.min(Math.max(dd, 0), 100);
+    for (let i = 1; i < BANDS.length; i++) if (dd <= BANDS[i]) return (i - 1 + (dd - BANDS[i - 1]) / (BANDS[i] - BANDS[i - 1])) * RM / 6;
+    return RM;
+  };
+  const p0 = (r, a) => { const t = a * Math.PI / 180; return [r * Math.sin(t), -r * Math.cos(t)]; };
+  const inr = n => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const fdate = s => { const [y, m, d] = s.split('-'); return `${+d} ${MON[+m - 1]} ${y}`; };
+  const pct = dd => dd < 0.05 ? 'at ATH' : '−' + dd.toFixed(1) + '%';
+
+  // static rings
+  const ringsG = el('g', {}, athSvg);
+  for (let i = 6; i >= 1; i--) {
+    el('circle', { cx: 0, cy: 0, r: f(i * RM / 6), fill: i % 2 ? 'var(--bg)' : 'var(--surface)', stroke: 'var(--line)', 'stroke-width': 1 }, ringsG);
+  }
+  const athCore = el('circle', { cx: 0, cy: 0, r: f(RM / 6), 'fill-opacity': 0.18, stroke: 'var(--line)' }, ringsG);
+  const coreT = el('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle', class: 'ath-sym' }, ringsG); coreT.textContent = 'ATH';
+  const athDyn = el('g', {}, athSvg);
+  const ringLabels = el('g', { 'pointer-events': 'none' }, athSvg);
+  for (let i = 1; i <= 6; i++) {
+    const t = el('text', { x: 0, y: f(-i * RM / 6 + 4), 'text-anchor': 'middle', 'dominant-baseline': 'hanging', class: 'ath-ring-label' }, ringLabels);
+    t.textContent = i === 6 ? '50%+' : BANDS[i] + '%';
+  }
+
+  if (ATH && ATH.failed && ATH.failed.length) document.getElementById('athMissing').textContent = ' No data was available for: ' + ATH.failed.join(', ') + '.';
+  let athSel = null, athList = [];
+  function athInfo(st) {
+    const box = document.getElementById('athInfo');
+    if (!st) {
+      if (!athList.length) { box.textContent = ''; return; }
+      const sorted = athList.map(x => x.dd).sort((a, b) => a - b);
+      const med = sorted[Math.floor(sorted.length / 2)];
+      box.innerHTML = `Median <b>${med.toFixed(1)}%</b> below the all-time high across ${athList.length} stocks. Closest: <b>${athList[0].sym}</b> (${pct(athList[0].dd)}). Furthest: <b>${athList[athList.length - 1].sym}</b> (${pct(athList[athList.length - 1].dd)}). Tap a stock for its prices.`;
+      return;
+    }
+    box.innerHTML = `<b>${st.sym}</b> · price ${inr(st.close)} · all-time high ${inr(st.ath)} on ${fdate(st.athDate)} · <b>${st.dd < 0.05 ? 'at its all-time high' : st.dd.toFixed(1) + '% below'}</b>${st.last !== ATH.asof ? ` · last price from ${fdate(st.last)}` : ''}${st.from ? ` · high measured from ${fdate(st.from)}, when the price history breaks (a demerger, or a split or bonus the data source did not adjust)` : ''}`;
+  }
+  function athPick(sym) {
+    athSel = athSel === sym ? null : sym;
+    athDyn.querySelectorAll('.ath-stock').forEach(g => {
+      const on = g.dataset.sym === athSel;
+      g.querySelector('.ath-dot').setAttribute('r', on ? 9.5 : 7);
+      g.querySelector('.ath-dot').setAttribute('stroke', on ? 'var(--ink)' : 'var(--surface)');
+    });
+    document.querySelectorAll('#athTable tbody tr').forEach(tr => tr.classList.toggle('on', tr.dataset.sym === athSel));
+    athInfo(athList.find(x => x.sym === athSel));
+  }
+
+  function renderAth(s) {
+    document.getElementById('athTitle').textContent = s.name;
+    const color = zc(s.z);
+    athCore.setAttribute('fill', color);
+    while (athDyn.firstChild) athDyn.removeChild(athDyn.firstChild);
+    athSel = null;
+    const tbl = document.getElementById('athTable');
+    if (!ATH || !ATH.sectors || !ATH.sectors[s.name] || !ATH.sectors[s.name].length) {
+      athList = [];
+      document.getElementById('athAsof').textContent = '';
+      document.getElementById('athInfo').innerHTML = '<span class="ath-none">No price data is built into this page for this sector.</span>';
+      tbl.innerHTML = '';
+      return;
+    }
+    const [bd, bt] = ATH.built.split(' ');
+    const intraday = bd === ATH.asof && bt < '15:30';
+    document.getElementById('athAsof').innerHTML = `Prices as of <b>${fdate(ATH.asof)}${intraday ? ', ' + bt + ' IST (during market hours)' : ' close'}</b>. A saved snapshot from Yahoo Finance that does not update on its own. Highs are adjusted for splits and bonuses.`;
+
+    athList = ATH.sectors[s.name].slice().sort((a, b) => a.dd - b.dd);
+    const n = athList.length, step = 360 / n;
+    const sorted = athList.map(x => x.dd);
+    const med = sorted[Math.floor(n / 2)];
+    el('circle', { cx: 0, cy: 0, r: f(rOf(med)), fill: 'none', stroke: color, 'stroke-width': 1.5, 'stroke-dasharray': '5 4', 'pointer-events': 'none' }, athDyn);
+
+    athList.forEach((st, i) => {
+      const a = step * (i + 0.5);
+      const r = rOf(st.dd);
+      const [dx, dy] = p0(r, a), [rx, ry] = p0(RM + 8, a), [lx, ly] = p0(RM + 16, a);
+      const g = el('g', { class: 'ath-stock', tabindex: 0, 'data-sym': st.sym, role: 'button', 'aria-label': `${st.sym}, ${st.dd.toFixed(1)} percent below all-time high` }, athDyn);
+      el('line', { x1: f(dx), y1: f(dy), x2: f(rx), y2: f(ry), stroke: 'var(--muted)', 'stroke-opacity': 0.55, 'stroke-width': 1, 'stroke-dasharray': '2 3' }, g);
+      el('circle', { class: 'ath-dot', cx: f(dx), cy: f(dy), r: 7, fill: color, stroke: 'var(--surface)', 'stroke-width': 2 }, g);
+      const sn = Math.sin(a * Math.PI / 180), cs = Math.cos(a * Math.PI / 180);
+      const anchor = sn > 0.25 ? 'start' : sn < -0.25 ? 'end' : 'middle';
+      let y1 = ly - 3, y2 = ly + 12;
+      if (cs > 0.6) { y1 = ly - 16; y2 = ly - 2; } else if (cs < -0.6) { y1 = ly + 10; y2 = ly + 24; }
+      const t1 = el('text', { x: f(lx), y: f(y1), 'text-anchor': anchor, class: 'ath-sym' }, g); t1.textContent = st.sym;
+      const t2 = el('text', { x: f(lx), y: f(y2), 'text-anchor': anchor, class: 'ath-pct' }, g); t2.textContent = pct(st.dd);
+      el('circle', { cx: f(dx), cy: f(dy), r: 14, fill: 'transparent' }, g);
+      g.addEventListener('click', () => athPick(st.sym));
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { athPick(st.sym); e.preventDefault(); } });
+      g.addEventListener('pointerenter', () => { if (!athSel) athInfo(st); });
+      g.addEventListener('pointerleave', () => { if (!athSel) athInfo(null); });
+    });
+
+    tbl.innerHTML = `<thead><tr><th>Stock</th><th>Price</th><th>All-time high</th><th>ATH date</th><th>Below ATH</th></tr></thead><tbody>${
+      athList.map(st => `<tr data-sym="${st.sym}"><td><b>${st.sym}</b>${st.from ? ' *' : ''}</td><td>${inr(st.close)}</td><td>${inr(st.ath)}</td><td>${fdate(st.athDate)}</td><td>${pct(st.dd)}</td></tr>`).join('')}</tbody>`;
+    if (athList.some(st => st.from)) tbl.insertAdjacentHTML('beforeend', `<caption style="caption-side:bottom;text-align:left;font-size:12px;color:var(--muted);padding-top:6px">* High measured from a break in the price history (a demerger, or a split or bonus the data source did not adjust), not from listing.</caption>`);
+    tbl.querySelectorAll('tbody tr').forEach(tr => tr.addEventListener('click', () => athPick(tr.dataset.sym)));
+    athInfo(null);
+  }
+
+  function select(id) { selected = id; renderDetail(); }
+  document.getElementById('readout').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (b && b.dataset.id) select(b.dataset.id);
+  });
+
+  function setAngle(a, auto) {
+    angle = ((a % 360) + 360) % 360;
+    // Only a needle the user moved is remembered; an automatic momentum reading is not.
+    if (!auto) { try { localStorage.setItem('srw-angle', String(Math.round(angle))); } catch (e) {} }
+    const prevSel = selected; selected = null; render();
+    // keep the user's own pick if it is still leading
+    const { lead } = classify();
+    if (lead.some(s => s.id === prevSel)) select(prevSel);
+  }
+
+  document.getElementById('resetNeedle').addEventListener('click', resetNeedle);
+
+  // Dragging
+  let dragging = false;
+  function angleFromEvent(e) {
+    const m = svg.getScreenCTM(); if (!m) return angle;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    let a = Math.atan2(p.x - C, -(p.y - C)) * 180 / Math.PI;
+    return a < 0 ? a + 360 : a;
+  }
+  knob.addEventListener('pointerdown', e => { dragging = true; knob.setPointerCapture(e.pointerId); e.preventDefault(); });
+  knob.addEventListener('pointermove', e => { if (dragging) setAngle(angleFromEvent(e)); });
+  knob.addEventListener('pointerup', () => { dragging = false; });
+  knob.addEventListener('pointercancel', () => { dragging = false; });
+  // Clicking the zone ring jumps the needle there
+  zoneG.style.cursor = 'pointer';
+  zoneG.addEventListener('click', e => setAngle(angleFromEvent(e)));
+  knob.addEventListener('keydown', e => {
+    const step = e.shiftKey ? 15 : 5;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { setAngle(angle + step); e.preventDefault(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { setAngle(angle - step); e.preventDefault(); }
+    if (e.key === 'Home') { resetNeedle(); e.preventDefault(); }
+  });
+
+  // Zone cards
+  document.getElementById('zoneGrid').innerHTML = ZONES.map(z => `
+    <article class="card zcard" style="border-top-color:${zc(z.id)}">
+      <h3>${z.name}<small>${z.cue}</small></h3>
+      <p>${z.note}</p>
+      <dl class="kv">${z.macro.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+      <ul>${SECTORS.filter(s => s.z === z.id).map(s => `<li><span>${s.name}</span><span class="ticker">${s.idx.startsWith('NIFTY') || s.idx.startsWith('BSE') ? s.idx : ''}</span></li>`).join('')}</ul>
+    </article>`).join('');
+
+  render();
+
+  // Load the latest prices.json (refreshed daily by update_prices.py).
+  fetch('prices.json?v=' + Date.now(), { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(data => {
+      if (!data || !data.sectors) return;
+      ATH = data;
+      document.getElementById('athMissing').textContent = ATH.failed && ATH.failed.length ? ' No data was available for: ' + ATH.failed.join(', ') + '.' : '';
+      let saved = null;
+      try { saved = localStorage.getItem('srw-angle'); } catch (e) {}
+      if (saved === null && ATH.suggest) setAngle(ATH.suggest.angle, true); else render();
+    })
+    .catch(() => { /* keep the built-in snapshot */ });
+
+  // Tell the host page our height whenever it changes (works on any domain).
+  if (document.documentElement.classList.contains('embedded')) {
+    const send = () => { try { parent.postMessage({ type: 'wheel-height', h: document.body.getBoundingClientRect().height }, '*'); } catch (e) {} };
+    new ResizeObserver(send).observe(document.body);
+    window.addEventListener('load', send);
+    send();
+  }
+})();
+</script>
+
+</body>
+</html>

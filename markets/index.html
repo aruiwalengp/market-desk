@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- ===== EDIT THESE TWO LINES FOR YOUR SITE ===== -->
+<title>Market Desk · India Sector Rotation</title>
+<meta name="description" content="Where the Indian market is in the business cycle: sector rotation wheel with NSE stocks against their all-time highs, refreshed every trading day.">
+<!-- ============================================== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg: #F2F4F1; --surface: #FFFFFF; --ink: #1B2320; --muted: #5B6662; --line: #D6DBD7; --accent: #23794B;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #101415; --surface: #181E20; --ink: #E5EAE7; --muted: #97A29E; --line: #2C3437; --accent: #52C58E; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+.bar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.bar-in { max-width: 1212px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
+.brand span { color: var(--accent); }
+.status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.status.fresh i { background: var(--accent); }
+.hero { max-width: 1212px; margin: 0 auto; padding: 36px 16px 8px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0 0 6px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 4.6vw, 48px); line-height: 1.06; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.hero p { margin: 10px 0 0; color: var(--muted); max-width: 68ch; }
+iframe#wheel { display: block; width: 100%; border: 0; height: 1900px; background: transparent; }
+.foot { max-width: 1212px; margin: 0 auto; padding: 8px 16px 40px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); }
+.foot p { margin: 12px 0 0; max-width: 90ch; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="bar-in">
+    <a class="brand" href="./">Market<span>Desk</span></a>
+    <div class="status" id="status"><i></i><span>Loading prices…</span></div>
+  </div>
+</div>
+
+<section class="hero">
+  <p class="eyebrow">NSE sectors · business cycle</p>
+  <h1>India Sector Rotation Wheel</h1>
+  <p>Money moves around the Indian market in a rough circle as the economy goes from recovery to boom to overheating to slowdown. The needle starts where current sector momentum points; drag it to where you think the cycle is, and click any sector to see its stocks against their all-time highs.</p>
+</section>
+
+<iframe id="wheel" src="sector-wheel.html" title="India Sector Rotation Wheel" loading="eager"></iframe>
+
+<footer class="foot">
+  <p>Prices from Yahoo Finance daily data, refreshed automatically after each trading day. For education only. Nothing here is a recommendation to buy or sell.</p>
+</footer>
+
+<script>
+  // Size the iframe to its content and follow scroll requests from it.
+  const frame = document.getElementById('wheel');
+  window.addEventListener('message', e => {
+    if (e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.type === 'wheel-height') frame.style.height = Math.ceil(e.data.h) + 'px';
+    if (e.data.type === 'wheel-scroll') {
+      const y = frame.getBoundingClientRect().top + e.data.top + window.scrollY - 64;
+      if (e.data.top + frame.getBoundingClientRect().top > window.innerHeight * 0.55) window.scrollTo({ top: y });
+    }
+  });
+
+  // Freshness badge in the top bar.
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  fetch('prices.json?v=' + Date.now(), { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(d => {
+      const [y, m, dd] = d.asof.split('-');
+      const age = (Date.now() - new Date(d.asof + 'T16:00:00+05:30')) / 864e5;
+      const el = document.getElementById('status');
+      el.querySelector('span').textContent = `Prices as of ${+dd} ${MON[+m - 1]} ${y}`;
+      if (age < 4) el.classList.add('fresh');
+    })
+    .catch(() => { document.getElementById('status').querySelector('span').textContent = 'Saved snapshot'; });
+</script>
+</body>
+</html>
