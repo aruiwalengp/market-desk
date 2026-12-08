@@ -70,17 +70,51 @@ def sector_angles():
     return out
 
 
+def clean(df):
+    """Remove bad ticks from Yahoo history.
+    1. One-day spikes: a close far from the median of the 5 days on each side is a bad print.
+    2. Wild highs: NSE moves are capped near 20% a day, so a High more than 30% above
+       both that day's close and the previous close is a bad print; use the close instead."""
+    df = df.dropna(subset=["Close", "High"])
+    df = df[df["Close"] > 0].copy()
+    c = df["Close"]
+    before = c.shift(1).rolling(5, min_periods=1).median()
+    after = c[::-1].shift(1).rolling(5, min_periods=1).median()[::-1]
+    spike = ((c / before > 2.5) & (c / after > 2.5)) | ((c / before < 0.4) & (c / after < 0.4))
+    df = df[~spike.fillna(False)]
+    ref = pd.concat([df["Close"], df["Close"].shift(1)], axis=1).max(axis=1)
+    bad_high = df["High"] > ref * 1.30
+    df.loc[bad_high, "High"] = df.loc[bad_high, "Close"]
+    return df
+
+
+def find_break(df):
+    """A real break (demerger, missed split) is a lasting level change: the median of the
+    next 10 closes vs the previous 10 closes moves by more than 2.2x either way.
+    Returns the date of the last such break, or None."""
+    c = df["Close"]
+    ratio = c / c.shift(1)
+    cand = df.index[(ratio < BREAK_DOWN) | (ratio > BREAK_UP)]
+    last = None
+    for d in cand:
+        i = df.index.get_loc(d)
+        prev, nxt = c.iloc[max(0, i - 10):i], c.iloc[i:i + 10]
+        if len(prev) < 3 or len(nxt) < 3:
+            continue
+        lvl = nxt.median() / prev.median()
+        if lvl < 1 / 2.2 or lvl > 2.2:
+            last = d
+    return last
+
+
 def stock_stats(sym, df, asof):
     """df: daily OHLC with DatetimeIndex. Returns the dict the page expects, or None."""
-    df = df.dropna(subset=["Close", "High"])
-    df = df[df["Close"] > 0]
+    df = clean(df)
     if len(df) < 2:
         return None
-    ratio = df["Close"] / df["Close"].shift(1)
-    breaks = df.index[(ratio < BREAK_DOWN) | (ratio > BREAK_UP)]
     rec = {}
-    if len(breaks):
-        start = breaks[-1]
+    start = find_break(df)
+    if start is not None:
         df = df[df.index >= start]
         rec["from"] = start.strftime("%Y-%m-%d")
     close = float(df["Close"].iloc[-1])
