@@ -1,0 +1,62 @@
+name: Update prices and deploy
+
+on:
+  schedule:
+    # 16:20 IST (10:50 UTC), Monday to Friday, after NSE closes at 15:30
+    - cron: "50 10 * * 1-5"
+  workflow_dispatch:        # "Run workflow" button for a manual refresh
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Refresh prices.json
+        if: github.event_name != 'push'
+        run: python update_prices.py
+
+      - name: Commit new prices
+        if: github.event_name != 'push'
+        run: |
+          git config user.name  "price-bot"
+          git config user.email "price-bot@users.noreply.github.com"
+          git add markets/prices.json
+          git diff --cached --quiet || git commit -m "Prices $(TZ=Asia/Kolkata date +'%Y-%m-%d %H:%M') IST"
+          git push
+
+      # ---- Option A: GitHub Pages (default) ----
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: markets
+      - uses: actions/deploy-pages@v4
+
+      # ---- Option B: your existing web host over FTP (cPanel etc.) ----
+      # Delete the two Pages steps above, uncomment below, and add repository secrets
+      # FTP_SERVER, FTP_USERNAME, FTP_PASSWORD (Settings > Secrets and variables > Actions).
+      # - uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+      #   with:
+      #     server: ${{ secrets.FTP_SERVER }}
+      #     username: ${{ secrets.FTP_USERNAME }}
+      #     password: ${{ secrets.FTP_PASSWORD }}
+      #     local-dir: ./markets/
+      #     server-dir: ./public_html/markets/
